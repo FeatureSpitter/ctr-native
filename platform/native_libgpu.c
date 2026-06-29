@@ -40,10 +40,6 @@ int DrawSync(int mode)
 	(void)mode;
 
 	NativeRenderer_UpdateVRAM();
-	if (NativeGpu_HasPendingSplits())
-	{
-		DrawAllSplits();
-	}
 	NativeRenderer_ReadFramebufferDataToVRAM();
 
 	if (drawsync_callback != NULL)
@@ -56,6 +52,13 @@ int DrawSync(int mode)
 
 int LoadImage(RECT16 *rect, uint32_t *p)
 {
+	static int _liDbg = 0;
+	if (_liDbg < 5)
+	{
+		fprintf(stderr, "[CTR LoadImage] dest=(%d,%d %dx%d) first_px=0x%04x\n",
+			rect->x, rect->y, rect->w, rect->h, p ? ((u16*)p)[0] : 0);
+		_liDbg++;
+	}
 	NativeRenderer_CopyVRAM((unsigned short *)p, 0, 0, rect->w, rect->h, rect->x, rect->y);
 	return 0;
 }
@@ -91,12 +94,10 @@ int ResetGraph(int mode)
 	{
 		g_GPUDisabledState = 0;
 		ClearImage(&activeDrawEnv.clip, 0, 0, 0);
-		ClearSplits();
 		Platform_EndScene();
 	}
 	else if (mode == 1)
 	{
-		ClearSplits();
 		Platform_EndScene();
 	}
 
@@ -195,6 +196,20 @@ DISPENV *SetDefDispEnv(DISPENV *env, int x, int y, int w, int h)
 DRAWENV *PutDrawEnv(DRAWENV *env)
 {
 	memcpy(&activeDrawEnv, env, sizeof(DRAWENV));
+#ifdef CTR_NATIVE
+	{
+		static int _dbg = 0;
+		if ((_dbg++ % 30) == 0)
+			fprintf(stderr, "[CTR PutDrawEnv] isbg=%d rgb=(%d,%d,%d) clip=(%d,%d %dx%d)\n",
+				env->isbg, env->r0, env->g0, env->b0,
+				env->clip.x, env->clip.y, env->clip.w, env->clip.h);
+	}
+	if (env->isbg)
+	{
+		NativeRenderer_Clear(env->clip.x, env->clip.y, env->clip.w, env->clip.h,
+			env->r0, env->g0, env->b0);
+	}
+#endif
 	return 0;
 }
 
@@ -269,41 +284,12 @@ uint32_t DrawSyncCallback(void (*func)(void))
 
 void DrawOTag(uint32_t *p)
 {
-	NativePerf_BeginScope(NATIVE_PERF_BUCKET_DRAW_OTAG);
-	do
-	{
-		if (g_GPUDisabledState)
-		{
-			ClearSplits();
-			NativePerf_EndScope(NATIVE_PERF_BUCKET_DRAW_OTAG);
-			return;
-		}
-
-		if (Platform_BeginScene())
-		{
-			ClearSplits();
-		}
-
-		ParsePrimitivesLinkedList((uint32_t *)p, 0);
-		DrawAllSplits();
-	} while (g_dbg_emulatorPaused);
-	NativePerf_EndScope(NATIVE_PERF_BUCKET_DRAW_OTAG);
+	(void)p;
 }
 
 void DrawPrim(void *p)
 {
-	if (g_GPUDisabledState)
-	{
-		ClearSplits();
-		return;
-	}
-
-	if (Platform_BeginScene())
-	{
-		ClearSplits();
-	}
-
-	ParsePrimitivesLinkedList((uint32_t *)p, 1);
+	(void)p;
 }
 
 void AddPrim(void *ot, void *p)

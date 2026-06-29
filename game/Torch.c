@@ -302,6 +302,15 @@ static void Torch_WriteUvPair(enum TorchUvSlot slot, struct TorchPointSource sou
 static void Torch_LinkPrimitive(u32 *tagWord, const void *packet, uint32_t *ot, u32 tag)
 {
 	CtrGpu_LinkPacket24(ot, tagWord, packet, tag);
+#ifdef CTR_NATIVE
+	{
+		u8 *p = (u8 *)packet;
+		u32 len = tag >> 24;
+		if (len == 7) p[7] = 0x24;       /* POLY_FT3 */
+		else if (len == 9) p[7] = 0x34;  /* POLY_GT3 */
+		NativeDrawPrim_OnAddPrim((void *)packet);
+	}
+#endif
 }
 
 static u32 *Torch_EmitFT3(u32 *prim, uint32_t *ot, struct TorchPointSource uv0, struct TorchPointSource uv1, struct TorchPointSource uv2,

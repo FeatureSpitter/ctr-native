@@ -181,7 +181,11 @@ void RenderStars(struct PushBuffer *pb, struct PrimMem *primMem, struct Stars *s
 
 				CtrGpu_WriteColorCode(&star->r0, color);
 				CtrGpu_WritePackedXY(&star->x0, sxy);
+				star->code = 0x68;
 				CtrGpu_LinkPacket24(ot, &star->tag, star, 0x02000000);
+#ifdef CTR_NATIVE
+				NativeDrawPrim_OnAddPrim(star);
+#endif
 				prim = (u32 *)(star + 1);
 			}
 

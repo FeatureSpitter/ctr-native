@@ -1,0 +1,33 @@
+# NEVER Use PS1 Rendering Pipeline
+
+## Absolute Rule — Zero Exceptions
+
+The PS1 OT/primitive rendering pipeline is PERMANENTLY DEAD. Never restore, re-enable, or call any of the following:
+
+- `DrawOTag` — must remain a no-op `(void)p;`
+- `DrawPrim` — must remain a no-op `(void)p;`
+- `ParsePrimitivesLinkedList` — DELETED, never recreate
+- `DrawAllSplits` — DELETED, never recreate
+- `ClearSplits` — stub only for save/restore compat
+- `NativeGpu_*` primitive processing functions — DELETED
+- Any code that reads PS1 OT linked lists and emits GL draws from them
+
+## What To Do Instead
+
+ALL rendering goes through the native GL pipeline:
+
+- **Level terrain** → `NativeDrawLevel_Render` (static VBO/IBO from QuadBlock data)
+- **Instances** → `NativeDrawInstance_Render` (per-model VBOs from Instance/Model structs)
+- **Particles** → `NativeDrawParticles_Render` (billboard shader, dynamic VBO)
+- **UI/HUD** → `NativeDrawUI_Render` (orthographic textured quads)
+- **Sky** → `NativeDrawLevel_RenderSky` (sky gradient + sphere geometry)
+
+Each subsystem reads DIRECTLY from game data structures (mesh_info, Instance, Model, ParticleList, etc.) and renders with its own shaders/VBOs. No intermediate PS1 primitive format.
+
+## If Something Is Missing Visually
+
+Implement it natively. NEVER fall back to PS1 rendering "temporarily". A black screen is acceptable while implementing; PS1 rendering is not.
+
+## Rationale
+
+The user has been crystal clear: "NO FRAME SHOULD USE PS1, NOT FRAME 0, NOT FRAME 69, NOT THE MENU. IT IS ALL OUR OPENGL NATIVE RENDER." Violating this wastes the user's time and patience.

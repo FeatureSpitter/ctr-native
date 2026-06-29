@@ -25,6 +25,13 @@
 #include "platform/native_perf.h"
 #include "platform/native_replay_scheduler.h"
 #include "platform/native_savestate.h"
+#include "platform/native_visual_test.h"
+#include "platform/native_atlas.h"
+#include "platform/native_level_mesh.h"
+#include "platform/native_camera.h"
+#include "platform/native_draw_level.h"
+#include "platform/native_draw_instance.h"
+#include "platform/native_draw_prim.h"
 
 #ifndef __GNUC__
 #define __attribute__(x)
@@ -68,6 +75,13 @@
 #include "platform/native_savestate.c"
 #include "platform/native_state.c"
 #include "platform/native_str.c"
+#include "platform/native_atlas.c"
+#include "platform/native_level_mesh.c"
+#include "platform/native_camera.c"
+#include "platform/native_draw_level.c"
+#include "platform/native_draw_instance.c"
+#include "platform/native_draw_prim.c"
+#include "platform/native_visual_test.c"
 
 #ifndef CC
 #if __GNUC__
@@ -203,6 +217,8 @@ int main(int argc, char *argv[])
 		return NativeConsole_Return(1);
 	}
 #endif
+
+	NativeVisualTest_Init(argc, argv);
 
 	Platform_InitScratchpad();
 	Platform_RepairResidentPointers(0);

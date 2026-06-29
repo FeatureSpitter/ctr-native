@@ -122,6 +122,10 @@ CTR_STATIC_ASSERT(offsetof(struct CtrGpuDrawModePacket, tag) == 0x00);
 CTR_STATIC_ASSERT(offsetof(struct CtrGpuDrawModePacket, drawMode) == 0x04);
 CTR_STATIC_ASSERT(offsetof(struct CtrGpuDrawModePacket, terminator) == 0x08);
 
+#ifdef CTR_NATIVE
+extern void NativeDrawPrim_OnAddPrim(void *p);
+#endif
+
 force_inline void CtrGpu_LinkPacket24(uint32_t *ot, u32 *packetTag, const void *packet, u32 tag)
 {
 	*packetTag = CtrGpu_PackOTTag(*ot, tag);
@@ -138,6 +142,9 @@ force_inline void addPolyF3(uint32_t *ot, POLY_F3 *p)
 	p->tag = CtrGpu_PackOTTag(*ot, 0x4000000);
 	CtrGpu_LinkPrimToOT(ot, p);
 	p->code = 0x20;
+#ifdef CTR_NATIVE
+	NativeDrawPrim_OnAddPrim(p);
+#endif
 }
 
 force_inline void addPolyFT3(uint32_t *ot, POLY_FT3 *p)
@@ -145,6 +152,9 @@ force_inline void addPolyFT3(uint32_t *ot, POLY_FT3 *p)
 	p->tag = CtrGpu_PackOTTag(*ot, 0x7000000);
 	CtrGpu_LinkPrimToOT(ot, p);
 	p->code = 0x24;
+#ifdef CTR_NATIVE
+	NativeDrawPrim_OnAddPrim(p);
+#endif
 }
 
 force_inline void addPolyG3(uint32_t *ot, POLY_G3 *p)
@@ -152,6 +162,9 @@ force_inline void addPolyG3(uint32_t *ot, POLY_G3 *p)
 	p->tag = CtrGpu_PackOTTag(*ot, 0x6000000);
 	CtrGpu_LinkPrimToOT(ot, p);
 	p->code = 0x30;
+#ifdef CTR_NATIVE
+	NativeDrawPrim_OnAddPrim(p);
+#endif
 }
 
 force_inline void addPolyGT3(uint32_t *ot, POLY_GT3 *p)
@@ -159,6 +172,9 @@ force_inline void addPolyGT3(uint32_t *ot, POLY_GT3 *p)
 	p->tag = CtrGpu_PackOTTag(*ot, 0x9000000);
 	CtrGpu_LinkPrimToOT(ot, p);
 	p->code = 0x34;
+#ifdef CTR_NATIVE
+	NativeDrawPrim_OnAddPrim(p);
+#endif
 }
 
 force_inline void addPolyF4(uint32_t *ot, POLY_F4 *p)
@@ -166,6 +182,9 @@ force_inline void addPolyF4(uint32_t *ot, POLY_F4 *p)
 	p->tag = CtrGpu_PackOTTag(*ot, 0x5000000);
 	CtrGpu_LinkPrimToOT(ot, p);
 	p->code = 0x28;
+#ifdef CTR_NATIVE
+	NativeDrawPrim_OnAddPrim(p);
+#endif
 }
 
 force_inline void addPolyFT4(uint32_t *ot, POLY_FT4 *p)
@@ -173,6 +192,9 @@ force_inline void addPolyFT4(uint32_t *ot, POLY_FT4 *p)
 	p->tag = CtrGpu_PackOTTag(*ot, 0x9000000);
 	CtrGpu_LinkPrimToOT(ot, p);
 	p->code = 0x2c;
+#ifdef CTR_NATIVE
+	NativeDrawPrim_OnAddPrim(p);
+#endif
 }
 
 force_inline void addPolyG4(uint32_t *ot, POLY_G4 *p)
@@ -180,6 +202,9 @@ force_inline void addPolyG4(uint32_t *ot, POLY_G4 *p)
 	p->tag = CtrGpu_PackOTTag(*ot, 0x8000000);
 	CtrGpu_LinkPrimToOT(ot, p);
 	p->code = 0x38;
+#ifdef CTR_NATIVE
+	NativeDrawPrim_OnAddPrim(p);
+#endif
 }
 
 force_inline void addPolyGT4(uint32_t *ot, POLY_GT4 *p)
@@ -187,6 +212,9 @@ force_inline void addPolyGT4(uint32_t *ot, POLY_GT4 *p)
 	p->tag = CtrGpu_PackOTTag(*ot, 0xc000000);
 	CtrGpu_LinkPrimToOT(ot, p);
 	p->code = 0x3c;
+#ifdef CTR_NATIVE
+	NativeDrawPrim_OnAddPrim(p);
+#endif
 }
 
 force_inline void addSprt8(uint32_t *ot, SPRT *p)
@@ -194,6 +222,9 @@ force_inline void addSprt8(uint32_t *ot, SPRT *p)
 	p->tag = CtrGpu_PackOTTag(*ot, 0x3000000);
 	CtrGpu_LinkPrimToOT(ot, p);
 	p->code = 0x74;
+#ifdef CTR_NATIVE
+	NativeDrawPrim_OnAddPrim(p);
+#endif
 }
 
 force_inline void addSprt16(uint32_t *ot, SPRT *p)
@@ -201,6 +232,9 @@ force_inline void addSprt16(uint32_t *ot, SPRT *p)
 	p->tag = CtrGpu_PackOTTag(*ot, 0x3000000);
 	CtrGpu_LinkPrimToOT(ot, p);
 	p->code = 0x7c;
+#ifdef CTR_NATIVE
+	NativeDrawPrim_OnAddPrim(p);
+#endif
 }
 
 force_inline void addSprt(uint32_t *ot, SPRT *p)
@@ -208,6 +242,9 @@ force_inline void addSprt(uint32_t *ot, SPRT *p)
 	p->tag = CtrGpu_PackOTTag(*ot, 0x4000000);
 	CtrGpu_LinkPrimToOT(ot, p);
 	p->code = 0x64;
+#ifdef CTR_NATIVE
+	NativeDrawPrim_OnAddPrim(p);
+#endif
 }
 
 force_inline void addTile1(uint32_t *ot, TILE *p)
@@ -215,6 +252,9 @@ force_inline void addTile1(uint32_t *ot, TILE *p)
 	p->tag = CtrGpu_PackOTTag(*ot, 0x2000000);
 	CtrGpu_LinkPrimToOT(ot, p);
 	p->code = 0x68;
+#ifdef CTR_NATIVE
+	NativeDrawPrim_OnAddPrim(p);
+#endif
 }
 
 force_inline void addTile8(uint32_t *ot, TILE *p)
@@ -222,6 +262,9 @@ force_inline void addTile8(uint32_t *ot, TILE *p)
 	p->tag = CtrGpu_PackOTTag(*ot, 0x2000000);
 	CtrGpu_LinkPrimToOT(ot, p);
 	p->code = 0x70;
+#ifdef CTR_NATIVE
+	NativeDrawPrim_OnAddPrim(p);
+#endif
 }
 
 force_inline void addTile16(uint32_t *ot, TILE *p)
@@ -229,6 +272,9 @@ force_inline void addTile16(uint32_t *ot, TILE *p)
 	p->tag = CtrGpu_PackOTTag(*ot, 0x2000000);
 	CtrGpu_LinkPrimToOT(ot, p);
 	p->code = 0x78;
+#ifdef CTR_NATIVE
+	NativeDrawPrim_OnAddPrim(p);
+#endif
 }
 
 force_inline void addTile(uint32_t *ot, TILE *p)
@@ -236,6 +282,9 @@ force_inline void addTile(uint32_t *ot, TILE *p)
 	p->tag = CtrGpu_PackOTTag(*ot, 0x3000000);
 	CtrGpu_LinkPrimToOT(ot, p);
 	p->code = 0x60;
+#ifdef CTR_NATIVE
+	NativeDrawPrim_OnAddPrim(p);
+#endif
 }
 
 force_inline void addLineF2(uint32_t *ot, LINE_F2 *p)
@@ -243,6 +292,9 @@ force_inline void addLineF2(uint32_t *ot, LINE_F2 *p)
 	p->tag = CtrGpu_PackOTTag(*ot, 0x3000000);
 	CtrGpu_LinkPrimToOT(ot, p);
 	p->code = 0x40;
+#ifdef CTR_NATIVE
+	NativeDrawPrim_OnAddPrim(p);
+#endif
 }
 
 force_inline void addLineG2(uint32_t *ot, LINE_G2 *p)
@@ -250,6 +302,9 @@ force_inline void addLineG2(uint32_t *ot, LINE_G2 *p)
 	p->tag = CtrGpu_PackOTTag(*ot, 0x4000000);
 	CtrGpu_LinkPrimToOT(ot, p);
 	p->code = 0x50;
+#ifdef CTR_NATIVE
+	NativeDrawPrim_OnAddPrim(p);
+#endif
 }
 
 force_inline void addLineF3(uint32_t *ot, LINE_F3 *p)

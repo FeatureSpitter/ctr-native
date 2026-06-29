@@ -82,12 +82,15 @@ add_subdirectory(externals/SDL)
 # CTR Native
 add_executable(ctr_native main.c)
 target_include_directories(ctr_native PRIVATE ${CMAKE_SOURCE_DIR}/include)
+option(CTR_VISUAL_TEST "Enable visual regression test harness" OFF)
+
 target_compile_definitions(ctr_native PRIVATE
     CTR_NATIVE
     BUILD=926
     CTR_INTERNAL
     CTR_NATIVE_VERSION=\"${CTR_NATIVE_VERSION}\"
     CTR_NATIVE_BUILD_ID=\"${CTR_NATIVE_BUILD_ID}\"
+    $<$<BOOL:${CTR_VISUAL_TEST}>:CTR_VISUAL_TEST>
 )
 target_compile_options(ctr_native PRIVATE -O2)
 if(CMAKE_C_COMPILER_ID MATCHES "Clang|GNU")

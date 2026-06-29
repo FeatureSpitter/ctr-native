@@ -306,6 +306,7 @@ void RenderWeather(struct PushBuffer *pb, struct PrimMem *primMem, struct RainBu
 					CtrGpu_WritePackedXY(&line->x0, sxy0);
 					CtrGpu_WriteColorCode(&line->r1, scratch->colorBottom);
 					CtrGpu_WritePackedXY(&line->x1, sxy1);
+					line->code = 0x50;
 					CtrGpu_LinkPacket24(ot, &line->tag, line, 0x04000000);
 					prim = (u32 *)(line + 1);
 				}

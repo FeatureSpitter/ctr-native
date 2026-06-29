@@ -144,7 +144,11 @@ static int DrawConfetti_BoundsVisible(u32 sxy0, u32 sxy1, u32 sxy2, u32 sxy3, u3
 
 static void DrawConfetti_LinkPrimitive(POLY_F4 *poly, uint32_t *ot)
 {
+	poly->code = 0x28;
 	CtrGpu_LinkPacket24(ot, &poly->tag, poly, 0x05000000);
+#ifdef CTR_NATIVE
+	NativeDrawPrim_OnAddPrim(poly);
+#endif
 }
 
 // NOTE(aalhendi): ASM-verified NTSC-U 926 0x80069ffc-0x8006a4c4

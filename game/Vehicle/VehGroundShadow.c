@@ -300,7 +300,11 @@ static void VehGroundShadow_EmitQuad(u32 **primCursor, uint32_t *otBase, const s
 	VehGroundShadow_WriteUv(poly, texture);
 
 	ot = &otBase[depthIndex];
+	poly->code = 0x2c;
 	CtrGpu_LinkPacket24(ot, &poly->tag, poly, 0x09000000);
+#ifdef CTR_NATIVE
+	NativeDrawPrim_OnAddPrim(poly);
+#endif
 
 	*primCursor = (u32 *)(poly + 1);
 }

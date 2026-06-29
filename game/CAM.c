@@ -83,6 +83,9 @@ static void CAM_SkyboxGlow_EmitG3(struct PrimMem *primMem, uint32_t *ot, u32 col
 	CtrGpu_WritePackedXY(&poly->x2, xy2);
 	poly->tag = CtrGpu_PackOTTag(*ot, 0x06000000);
 	*ot = CAM_SkyboxGlow_PrimAddr(poly);
+#ifdef CTR_NATIVE
+	NativeDrawPrim_OnAddPrim(poly);
+#endif
 
 	primMem->cursor = poly + 1;
 }
@@ -101,6 +104,9 @@ static void CAM_SkyboxGlow_EmitG4(struct PrimMem *primMem, uint32_t *ot, u32 col
 	CtrGpu_WritePackedXY(&poly->x3, xy3);
 	poly->tag = CtrGpu_PackOTTag(*ot, 0x08000000);
 	*ot = CAM_SkyboxGlow_PrimAddr(poly);
+#ifdef CTR_NATIVE
+	NativeDrawPrim_OnAddPrim(poly);
+#endif
 
 	primMem->cursor = poly + 1;
 }
@@ -115,6 +121,9 @@ static void CAM_SkyboxGlow_EmitF3(struct PrimMem *primMem, uint32_t *ot, u32 col
 	CtrGpu_WritePackedXY(&poly->x2, xy2);
 	poly->tag = CtrGpu_PackOTTag(*ot, 0x04000000);
 	*ot = CAM_SkyboxGlow_PrimAddr(poly);
+#ifdef CTR_NATIVE
+	NativeDrawPrim_OnAddPrim(poly);
+#endif
 
 	primMem->cursor = poly + 1;
 }
@@ -130,6 +139,9 @@ static void CAM_SkyboxGlow_EmitF4(struct PrimMem *primMem, uint32_t *ot, u32 col
 	CtrGpu_WritePackedXY(&poly->x3, xy3);
 	poly->tag = CtrGpu_PackOTTag(*ot, 0x05000000);
 	*ot = CAM_SkyboxGlow_PrimAddr(poly);
+#ifdef CTR_NATIVE
+	NativeDrawPrim_OnAddPrim(poly);
+#endif
 
 	primMem->cursor = poly + 1;
 }
@@ -301,6 +313,9 @@ void CAM_SkyboxGlow(struct SkyboxGlowGradient *grad, struct PushBuffer *pb, stru
 void CAM_ClearScreen(struct GameTracker *gGT)
 {
 	s8 numPlyr = gGT->numPlyrCurrGame;
+#ifdef CTR_NATIVE
+	if (numPlyr <= 0) numPlyr = 1;
+#endif
 	s8 swap = gGT->swapchainIndex;
 	struct Level *level1 = gGT->level1;
 	struct DB *backDB = gGT->backBuffer;
@@ -340,10 +355,13 @@ void CAM_ClearScreen(struct GameTracker *gGT)
 			tile->h = topHeight;
 
 			*(s32 *)&tile->r0 = *(s32 *)&level1->clearColor[0].rgb[0];
-			tile->code = 0x2;
+			tile->code = 0x60;
 
 			tile->tag = CtrGpu_PackOTTag(*(u32 *)endOT, 0x3000000);
 			*(u32 *)endOT = CtrGpu_PrimToOTLink24(tile);
+#ifdef CTR_NATIVE
+			NativeDrawPrim_OnAddPrim(tile);
+#endif
 
 			tile++;
 		}
@@ -357,10 +375,13 @@ void CAM_ClearScreen(struct GameTracker *gGT)
 			tile->h = h - topHeight;
 
 			*(s32 *)&tile->r0 = *(s32 *)&level1->clearColor[1].rgb[0];
-			tile->code = 0x2;
+			tile->code = 0x60;
 
 			tile->tag = CtrGpu_PackOTTag(*(u32 *)endOT, 0x3000000);
 			*(u32 *)endOT = CtrGpu_PrimToOTLink24(tile);
+#ifdef CTR_NATIVE
+			NativeDrawPrim_OnAddPrim(tile);
+#endif
 
 			tile++;
 		}

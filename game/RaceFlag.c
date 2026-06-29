@@ -1,5 +1,9 @@
 #include <common.h>
 
+#ifdef CTR_NATIVE
+extern void NativeDrawPrim_OnAddPrim(void *p);
+#endif
+
 enum RaceFlagScratchConstants
 {
 	RACE_FLAG_SCREEN_ROWS = 10,
@@ -744,6 +748,9 @@ SKIP_LOADING_TEXT:
 					// addPrim(ot, p); works but uses more instructions.
 					*(int *)p = CtrGpu_PackOTTag(*ot, 0x8000000);
 					*ot = CtrGpu_PrimToOTLink24(p);
+#ifdef CTR_NATIVE
+					NativeDrawPrim_OnAddPrim(p);
+#endif
 
 					p++;
 				}

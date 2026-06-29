@@ -233,6 +233,15 @@ void Platform_Init(const char *title, int width, int height)
 		return;
 	}
 
+	NativeDrawLevel_Init();
+	NativeDrawInstance_Init();
+
+	/* Prime the framebuffer: some drivers return undefined content from
+	   glReadPixels before the first swap. */
+	glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
+	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
+	SDL_GL_SwapWindow(g_window);
+
 	atexit(Platform_Shutdown);
 	Platform_UpdateCursorVisibility();
 	Platform_InputInit();
@@ -246,6 +255,10 @@ void Platform_Shutdown(void)
 	}
 
 	s_platformInitialized = 0;
+
+	NativeDrawInstance_Shutdown();
+	NativeDrawLevel_Shutdown();
+
 #if defined(CTR_INTERNAL)
 	NativePerf_Shutdown();
 	NativeReplayScheduler_Shutdown();
@@ -287,6 +300,11 @@ int Platform_BeginScene(void)
 	NativeRenderer_UpdateSwapIntervalState(0);
 
 	NativeRenderer_BeginScene();
+
+	/* Always clear depth each frame — native uses real z-buffering.
+	   Ensure depth mask is TRUE first; NativeDrawLevel_Render leaves it FALSE. */
+	glDepthMask(GL_TRUE);
+	glClear(GL_DEPTH_BUFFER_BIT);
 
 	if (activeDrawEnv.isbg)
 	{
@@ -343,6 +361,8 @@ void Platform_EndScene(void)
 	}
 
 	NativeRenderer_StoreFrameBuffer(activeDispEnv.disp.x, activeDispEnv.disp.y, activeDispEnv.disp.w, activeDispEnv.disp.h);
+
+	NativeVisualTest_OnFrameEnd();
 
 	NativeRenderer_SwapWindow();
 	NativePerf_EndScope(NATIVE_PERF_BUCKET_PLATFORM_END_SCENE);

@@ -598,6 +598,12 @@ void MainInit_FinalizeInit(struct GameTracker *gGT)
 		if (lev1->ptr_mesh_info != NULL)
 		{
 			LevInstDef_UnPack(lev1->ptr_mesh_info);
+#ifdef CTR_NATIVE
+			extern void NativeDrawLevel_OnLevelLoad(struct mesh_info *mi);
+			extern void NativeDrawInstance_OnLevelLoad(void);
+			NativeDrawLevel_OnLevelLoad(lev1->ptr_mesh_info);
+			NativeDrawInstance_OnLevelLoad();
+#endif
 		}
 	}
 
@@ -678,28 +684,32 @@ void MainInit_VRAMClear()
 {
 	DRAWENV drawEnv;
 
-	struct
-	{
-		int a;
-		s16 b1, b2, c, d, e, f;
-	} commands;
-
 	SetDefDrawEnv(&drawEnv, 0, 0, 0x400, 0x200);
 	drawEnv.dfe = '\x01';
 	PutDrawEnv(&drawEnv);
 
-	commands.a = 0x3ffffff;
-	commands.b1 = 0;
-	commands.b2 = 0x200;
-	commands.c = 0;
-	commands.d = 0;
-	commands.e = 0x3ff;
-	commands.f = 0x1ff;
-	DrawOTag((u32 *)&commands);
+#ifdef CTR_NATIVE
+	{
+		RECT16 fullVram = {0, 0, 0x400, 0x200};
+		ClearImage(&fullVram, 0, 0, 0);
+	}
+#else
+	{
+		struct { int a; s16 b1, b2, c, d, e, f; } commands;
+		commands.a = 0x3ffffff;
+		commands.b1 = 0;
+		commands.b2 = 0x200;
+		commands.c = 0;
+		commands.d = 0;
+		commands.e = 0x3ff;
+		commands.f = 0x1ff;
+		DrawOTag((u32 *)&commands);
 
-	commands.d = 0x1ff;
-	commands.f = 1;
-	DrawOTag((u32 *)&commands);
+		commands.d = 0x1ff;
+		commands.f = 1;
+		DrawOTag((u32 *)&commands);
+	}
+#endif
 }
 
 // NOTE(aalhendi): ASM-verified NTSC-U 926 0x8003c310-0x8003c41c; native wraps
@@ -727,16 +737,19 @@ void MainInit_VRAMDisplay()
 			r.w = 0x100;
 			r.h = 0xd8;
 
+#ifdef CTR_NATIVE
+			MoveImage((RECT16 *)&r, x[i], y[j]);
+#else
 			SetDrawMove(&move, &r, x[i], y[j]);
-
 			move.tag |= 0xffffff;
-
 			DrawOTag((u32 *)&move);
+#endif
 			DrawSync(0);
 		}
 	}
 
 #ifdef CTR_NATIVE
+	fprintf(stderr, "[CTR DBG] MainInit_VRAMDisplay: calling Platform_PresentVRAMDisplay\n");
 	Platform_PresentVRAMDisplay();
 #endif
 }

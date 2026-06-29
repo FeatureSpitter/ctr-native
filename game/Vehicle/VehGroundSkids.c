@@ -58,7 +58,11 @@ void VehGroundSkids_Subset1(u32 *currXY, u32 *prevXY, int depth, struct VehGroun
 
 	struct PushBuffer *pb = scratch->pushBuffer;
 	uint32_t *ot = pb->ptrOT + ((s32)depth >> 6);
+	poly->code = 0x3c;
 	CtrGpu_LinkPacket24(ot, &poly->tag, poly, 0x0c000000);
+#ifdef CTR_NATIVE
+	NativeDrawPrim_OnAddPrim(poly);
+#endif
 }
 
 static s16 VehGroundSkids_ScaleRelative(u16 value, u16 origin)

@@ -108,7 +108,7 @@ global_variable GLuint s_glOffscreenFramebuffer;
 
 internal int NativeRenderer_InitialiseGLContext(char *windowName, int fullscreen)
 {
-	SDL_WindowFlags windowFlags = SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE;
+	SDL_WindowFlags windowFlags = SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_NOT_FOCUSABLE;
 
 	if (fullscreen)
 	{
@@ -332,6 +332,11 @@ internal void NativeRenderer_UpdatePresentationViewport(void)
 	s_presentViewport.h = viewportH;
 	s_presentViewport.x = (g_windowWidth - viewportW) / 2;
 	s_presentViewport.y = (g_windowHeight - viewportH) / 2;
+}
+
+SDL_Rect NativeRenderer_GetPresentViewport(void)
+{
+	return s_presentViewport;
 }
 
 internal void NativeRenderer_ClearHostRect(int x, int y, int width, int height)
@@ -1282,7 +1287,7 @@ void NativeRenderer_Clear(int x, int y, int w, int h, u8 r, u8 g, u8 b)
 
 	glEnable(GL_SCISSOR_TEST);
 	glScissor(scissorX, s_presentViewport.y + s_presentViewport.h - scissorBottom, scissorW, scissorH);
-	glClearColor(NativeRenderer_PSXColorComponentFloat(r), NativeRenderer_PSXColorComponentFloat(g), NativeRenderer_PSXColorComponentFloat(b), 0.0f);
+	glClearColor(NativeRenderer_PSXColorComponentFloat(r), NativeRenderer_PSXColorComponentFloat(g), NativeRenderer_PSXColorComponentFloat(b), 1.0f);
 	glClear(GL_COLOR_BUFFER_BIT);
 
 	if (previousScissorEnabled)
@@ -1795,6 +1800,16 @@ void NativeRenderer_PresentVRAMRect(int displayX, int displayY, int displayW, in
 
 	local_persist TextureID displayTexture = (TextureID)-1;
 	local_persist u8 *rgba = NULL;
+
+	static int _vramDbg = 0;
+	if (_vramDbg < 3)
+	{
+		u16 px0 = vram[displayX + displayY * VRAM_WIDTH];
+		u16 px100 = vram[(displayX + 100) + (displayY + 50) * VRAM_WIDTH];
+		fprintf(stderr, "[CTR VRAMPresent] rect=(%d,%d %dx%d) px[0]=0x%04x px[100,50]=0x%04x\n",
+			displayX, displayY, displayW, displayH, px0, px100);
+		_vramDbg++;
+	}
 
 	if (displayW <= 0 || displayH <= 0)
 	{

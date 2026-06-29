@@ -677,6 +677,15 @@ static struct ParticleRenderListTrig Particle_RenderList_ReadTrig(s32 angle)
 static void Particle_RenderList_LinkPrimitive(u32 *tagWord, const void *packet, uint32_t *ot, u32 tag)
 {
 	CtrGpu_LinkPacket24(ot, tagWord, packet, tag);
+#ifdef CTR_NATIVE
+	{
+		u8 *p = (u8 *)packet;
+		u32 len = tag >> 24;
+		if (len == 6) p[7] = 0x30;       /* POLY_G3 */
+		else if (len == 9) p[7] = 0x2c;  /* POLY_FT4 */
+		NativeDrawPrim_OnAddPrim((void *)packet);
+	}
+#endif
 }
 
 static void Particle_RenderList_LinkAndAdvance(u32 **primCursor, u32 **payloadCursor, struct Particle *particle, struct InstDrawPerPlayer *idpp,

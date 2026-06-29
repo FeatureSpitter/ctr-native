@@ -171,11 +171,18 @@ void FLARE_ThTick(struct Thread *th)
 	}
 
 	uint32_t *ot = &pb->ptrOT[depth];
+	p0->code = 0x3c; p1->code = 0x3c; p2->code = 0x3c; p3->code = 0x3c;
 	p0->tag = CtrGpu_PackOTTag(CtrGpu_PrimToOTLink24(p1), 0x0c000000);
 	p1->tag = CtrGpu_PackOTTag(CtrGpu_PrimToOTLink24(p2), 0x0c000000);
 	p2->tag = CtrGpu_PackOTTag(CtrGpu_PrimToOTLink24(p3), 0x0c000000);
 	p3->tag = CtrGpu_PackOTTag(*ot, 0x0c000000);
 	*ot = CtrGpu_PrimToOTLink24(p0);
+#ifdef CTR_NATIVE
+	NativeDrawPrim_OnAddPrim(p0);
+	NativeDrawPrim_OnAddPrim(p1);
+	NativeDrawPrim_OnAddPrim(p2);
+	NativeDrawPrim_OnAddPrim(p3);
+#endif
 
 	gGT->backBuffer->primMem.cursor = prim + 4;
 }

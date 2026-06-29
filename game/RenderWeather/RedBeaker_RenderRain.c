@@ -86,6 +86,7 @@ static void RedBeaker_EmitLine(u32 **primCursor, uint32_t *ot, u32 color)
 	CtrGpu_WritePackedXY(&line->x0, MFC2(12));
 	CtrGpu_WriteColorCode(&line->r1, color);
 	CtrGpu_WritePackedXY(&line->x1, MFC2(13));
+	line->code = 0x50;
 	CtrGpu_LinkPacket24(ot, &line->tag, line, 0x04000000);
 	*primCursor = (u32 *)(line + 1);
 }

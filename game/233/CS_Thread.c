@@ -1310,6 +1310,9 @@ void CS_Thread_InterpolateFramesMS(struct Thread *t)
 		ot = (u32 *)&gGT->pushBuffer[0].ptrOT[otIndex];
 		packet->tag = CtrGpu_PackOTTag(*ot, 0x05000000);
 		*ot = CtrGpu_PrimToOTLink24(packet);
+#ifdef CTR_NATIVE
+		NativeDrawPrim_OnAddPrim(packet);
+#endif
 		packet++;
 	}
 

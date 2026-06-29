@@ -1,5 +1,13 @@
 #include <common.h>
 
+#ifdef CTR_NATIVE
+struct TextureLayout;
+extern int NativeDrawInstance_Active(void);
+extern void NativeDrawInstance_EmitScreenTri(
+	int col0, int col1, int col2,
+	struct TextureLayout *tex, int semiTrans);
+#endif
+
 
 struct RenderBucketEntry
 {
@@ -3345,6 +3353,26 @@ static int RenderBucket_DrawInstPrim_Ghost(struct RenderBucketDrawContext *ctx, 
 
 static int RenderBucket_DispatchDrawInstPrimAtRange(struct RenderBucketDrawContext *ctx, u32 command, struct TextureLayout *tex, int activeRange, int depthMac0)
 {
+#ifdef CTR_NATIVE
+	if (NativeDrawInstance_Active())
+	{
+		int semiTrans = 0;
+		if ((u32)(uintptr_t)ctx->inst->funcPtr[1] == RB_RETAIL_INST_PRIM_GHOST
+			&& ctx->idpp->alphaScale != 0)
+			semiTrans = 1;
+		else if (tex)
+		{
+			int abr = (tex->tpage >> 5) & 3;
+			if (abr != 3) semiTrans = 1;
+		}
+		NativeDrawInstance_EmitScreenTri(
+			ctx->tempColor[1], ctx->tempColor[2], ctx->tempColor[3],
+			tex, semiTrans);
+		(void)command; (void)activeRange; (void)depthMac0;
+		return 0;
+	}
+#endif
+
 	switch ((u32)(uintptr_t)ctx->inst->funcPtr[1])
 	{
 	case RB_RETAIL_INST_PRIM_SELECT_RANGE:

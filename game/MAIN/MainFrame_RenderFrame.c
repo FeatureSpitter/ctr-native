@@ -18,6 +18,19 @@ void MainFrame_RenderFrame(struct GameTracker *gGT, struct GamepadSystem *gGamep
 	struct Level *lev = gGT->level1;
 	struct mesh_info *ptr_mesh_info = 0;
 
+#ifdef CTR_NATIVE
+	Platform_BeginScene();
+	{
+		static int _rfDbg = 0;
+		if ((_rfDbg++ % 300) == 0)
+			fprintf(stderr, "[CTR RenderFrame] entry %d\n", _rfDbg);
+	}
+	{
+		extern void NativeDrawPrim_BeginFrame(void);
+		NativeDrawPrim_BeginFrame();
+	}
+#endif
+
 	MAINFRAME_PERF_BEGIN(NATIVE_PERF_BUCKET_MAINFRAME_SETUP);
 	DrawUnpluggedMsg(gGT, gGamepads);
 	DrawFinalLap(gGT);
@@ -67,11 +80,13 @@ void MainFrame_RenderFrame(struct GameTracker *gGT, struct GamepadSystem *gGamep
 	MAINFRAME_PERF_BEGIN(NATIVE_PERF_BUCKET_MAINFRAME_EFFECTS);
 	RenderAllWeather(gGT);
 	RenderAllConfetti(gGT);
+#ifndef CTR_NATIVE
 	// NOTE(aalhendi): ASM-verified NTSC-U 926 subrange 0x800364f8-0x80036538.
 	if ((gGT->renderFlags & 8) != 0 && gGT->stars.numStars != 0)
 	{
 		RenderStars(&gGT->pushBuffer[0], &gGT->backBuffer->primMem, &gGT->stars, gGT->numPlyrCurrGame);
 	}
+#endif
 
 	if (((gGT->renderFlags & 0x100) != 0) && (gGT->numPlyrCurrGame > 1))
 	{
@@ -107,7 +122,47 @@ void MainFrame_RenderFrame(struct GameTracker *gGT, struct GamepadSystem *gGamep
 	RenderAllTitleDPP(gGT);
 	MAINFRAME_PERF_END(NATIVE_PERF_BUCKET_MAINFRAME_EFFECTS);
 
+	/* Native: defer UI prims (menu/HUD) to final flush, then render background */
+#ifdef CTR_NATIVE
+	{
+		extern void NativeDrawPrim_DeferToFinal(void);
+		extern void NativeDrawPrim_FlushEarly(void);
+		NativeDrawPrim_DeferToFinal();
+		if (lev != 0)
+		{
+			int _numPb = gGT->numPlyrCurrGame;
+			if (_numPb <= 0) _numPb = 1;
+		extern int NativeDrawLevel_HasGeometry(void);
+		if ((gGT->renderFlags & 0x2000) != 0 &&
+		    (lev->clearColor[0].enable != 0 || lev->clearColor[1].enable != 0) &&
+		    NativeDrawLevel_HasGeometry())
+			CAM_ClearScreen(gGT);
+			if ((gGT->renderFlags & 1) != 0)
+			{
+				for (int _np = 0; _np < _numPb; _np++)
+				{
+					DrawSky_Full(lev->ptr_skybox, &gGT->pushBuffer[_np], &gGT->backBuffer->primMem);
+					if ((lev->configFlags & 1) != 0)
+						CAM_SkyboxGlow(&lev->glowGradient[0], &gGT->pushBuffer[_np], &gGT->backBuffer->primMem, &gGT->pushBuffer[_np].ptrOT[0x3ff]);
+				}
+			}
+	}
+	/* Stars after sky but BEFORE flag — flag draws last so it's on top */
+	if ((gGT->renderFlags & 8) != 0 && gGT->stars.numStars != 0)
+		RenderStars(&gGT->pushBuffer[0], &gGT->backBuffer->primMem, &gGT->stars, gGT->numPlyrCurrGame);
+	if (lev != 0 && (gGT->renderFlags & 0x1000) != 0)
+		RaceFlag_DrawSelf();
+	NativeDrawPrim_FlushEarly();
+	}
+#endif
+
 	MAINFRAME_PERF_BEGIN(NATIVE_PERF_BUCKET_MAINFRAME_EXECUTE_INSTANCES);
+#ifdef CTR_NATIVE
+	{
+		extern void NativeDrawInstance_BeginFrame(void);
+		NativeDrawInstance_BeginFrame();
+	}
+#endif
 	RenderBucket_ExecuteAllInstances(gGT);
 	MAINFRAME_PERF_END(NATIVE_PERF_BUCKET_MAINFRAME_EXECUTE_INSTANCES);
 
@@ -127,9 +182,15 @@ void MainFrame_RenderFrame(struct GameTracker *gGT, struct GamepadSystem *gGamep
 		if (gCtrDebugSkipLevelGeometry == 0)
 #endif
 		{
-			MAINFRAME_PERF_BEGIN(NATIVE_PERF_BUCKET_MAINFRAME_LEVEL_GEOMETRY);
-			RenderAllLevelGeometry(gGT, lev, ptr_mesh_info);
-			MAINFRAME_PERF_END(NATIVE_PERF_BUCKET_MAINFRAME_LEVEL_GEOMETRY);
+		MAINFRAME_PERF_BEGIN(NATIVE_PERF_BUCKET_MAINFRAME_LEVEL_GEOMETRY);
+		{
+			extern void NativeDrawLevel_Render(struct PushBuffer *pb);
+			int _numPbL = gGT->numPlyrCurrGame;
+			if (_numPbL <= 0) _numPbL = 1;
+			for (int _np = 0; _np < _numPbL; _np++)
+				NativeDrawLevel_Render(&gGT->pushBuffer[_np]);
+		}
+		MAINFRAME_PERF_END(NATIVE_PERF_BUCKET_MAINFRAME_LEVEL_GEOMETRY);
 		}
 
 		MAINFRAME_PERF_BEGIN(NATIVE_PERF_BUCKET_MAINFRAME_POST_LEVEL);
@@ -187,6 +248,18 @@ void MainFrame_RenderFrame(struct GameTracker *gGT, struct GamepadSystem *gGamep
 		MAINFRAME_PERF_END(NATIVE_PERF_BUCKET_MAINFRAME_POST_LEVEL);
 	}
 
+	/* Sky rendering is handled above in the early-flush block */
+
+	/* Native instance flush — after terrain so the depth buffer is populated.
+	   Triangles were emitted during RenderBucket_ExecuteAllInstances via the
+	   emit-funnel hook; here we upload + draw the batch with the camera MVP. */
+#ifdef CTR_NATIVE
+	{
+		extern void NativeDrawInstance_Flush(struct PushBuffer *pb);
+		NativeDrawInstance_Flush(&gGT->pushBuffer[0]);
+	}
+#endif
+
 	// If in main menu, or in adventure arena,
 	// or in End-Of-Race menu
 	if ((gGT->gameMode1 & (ADVENTURE_ARENA | END_OF_RACE | MAIN_MENU)) != 0)
@@ -197,18 +270,22 @@ void MainFrame_RenderFrame(struct GameTracker *gGT, struct GamepadSystem *gGamep
 	}
 
 	// clear swapchain
+#ifndef CTR_NATIVE
 	if (((gGT->renderFlags & 0x2000) != 0) && ((lev->clearColor[0].enable != 0) || (lev->clearColor[1].enable != 0)))
 	{
 		MAINFRAME_PERF_BEGIN(NATIVE_PERF_BUCKET_MAINFRAME_CLEAR_SCREEN);
 		CAM_ClearScreen(gGT);
 		MAINFRAME_PERF_END(NATIVE_PERF_BUCKET_MAINFRAME_CLEAR_SCREEN);
 	}
+#endif
 
 	MAINFRAME_PERF_BEGIN(NATIVE_PERF_BUCKET_MAINFRAME_UI);
+#ifndef CTR_NATIVE
 	if ((gGT->renderFlags & 0x1000) != 0)
 	{
 		RaceFlag_DrawSelf();
 	}
+#endif
 
 	RenderDispEnv_UI(gGT);
 	MAINFRAME_PERF_END(NATIVE_PERF_BUCKET_MAINFRAME_UI);
@@ -1327,6 +1404,14 @@ void RenderSubmit(struct GameTracker *gGT)
 	gGT->bool_DrawOTag_InProgress = 1;
 
 	void *ot = &gGT->pushBuffer[0].ptrOT[0x3ff];
+
+#ifdef CTR_NATIVE
+	{
+		extern void NativeDrawPrim_Flush(int, int, int, int);
+		struct PushBuffer *pb = &gGT->pushBuffer[0];
+		NativeDrawPrim_Flush(pb->rect.x, pb->rect.y, pb->rect.w, pb->rect.h);
+	}
+#endif
 
 	DrawOTag(ot);
 
